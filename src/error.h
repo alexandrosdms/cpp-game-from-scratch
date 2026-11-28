@@ -12,7 +12,7 @@ template <class... Args>
 auto ensure(bool predicate, std::string_view msg, Args &&...args) -> void {
   if (!predicate) {
     throw Exception(
-        std::vformat(msg, std::make_format_args(std::forward(args)...)));
+        std::vformat(msg, std::make_format_args(std::forward(args)...)), 2u);
   }
 }
 

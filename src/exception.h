@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <format>
 #include <stacktrace>
 #include <stdexcept>
@@ -9,7 +10,7 @@ namespace game {
 
 class Exception : public std::runtime_error {
 public:
-  Exception(const std::string &what);
+  Exception(const std::string &what, std::uint32_t skip = 1);
 
   auto stacktrace() const -> std::string;
 

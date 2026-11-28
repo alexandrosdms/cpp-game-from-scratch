@@ -10,8 +10,8 @@ namespace {
 
 auto g_running = true;
 
-auto CALLBACK window_proc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
-    -> LRESULT {
+auto CALLBACK window_proc(HWND hWnd, UINT Msg, WPARAM wParam,
+                          LPARAM lParam) -> LRESULT {
   switch (Msg) {
   case WM_CLOSE:
     g_running = false;
@@ -43,9 +43,9 @@ Window::Window(std::uint32_t width, std::uint32_t heihgt)
               .right = static_cast<int>(width),
               .bottom = static_cast<int>(heihgt)};
 
-  if (::AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, false) == 0) {
-    throw std::runtime_error("could not resize window");
-  }
+  ensure(::AdjustWindowRect(&rect, WS_OVERLAPPEDWINDOW, false) != 0,
+         "could not resize window");
+
   window_ = {::CreateWindowExA(0, wc_.lpszClassName, "game window",
                                WS_OVERLAPPEDWINDOW, CW_USEDEFAULT,
                                CW_USEDEFAULT, rect.right - rect.left,
