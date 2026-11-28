@@ -183,6 +183,8 @@ Window::Window(std::uint32_t width, std::uint32_t heihgt)
 
   resolve_wgl_functions(wc_.hInstance);
   init_opengl(dc_);
+
+  ::glClearColor(0.0f, 0.5f, 1.0f, 1.0f);
 }
 
 auto Window::running() const -> bool {
