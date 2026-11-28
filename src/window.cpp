@@ -183,8 +183,6 @@ Window::Window(std::uint32_t width, std::uint32_t heihgt)
 
   resolve_wgl_functions(wc_.hInstance);
   init_opengl(dc_);
-
-  ::glClearColor(0.0f, 0.5f, 1.0f, 1.0f);
 }
 
 auto Window::running() const -> bool {
@@ -194,6 +192,16 @@ auto Window::running() const -> bool {
     ::TranslateMessage(&message);
     ::DispatchMessageA(&message);
   }
+
+  static auto b = 1.0f;
+  static auto delta = -0.01f;
+
+  b += delta;
+  if ((b <= 0.0f) || (b >= 1.0f)) {
+    delta *= -1.0f;
+  }
+
+  ::glClearColor(0.0f, 0.5f, b, 1.0f);
 
   ::glClear(GL_COLOR_BUFFER_BIT);
   ::SwapBuffers(dc_);
