@@ -9,7 +9,7 @@ namespace game {
 
 template <class T, T Invalid = {}> class AutoRelease {
 public:
-  AutoRelease() : AutoRelease({}, nullptr) {}
+  AutoRelease() : AutoRelease(Invalid, nullptr) {}
 
   AutoRelease(T obj, std::function<void(T)> deleter)
       : obj_(obj), deleter_(deleter) {}
