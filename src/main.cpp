@@ -1,6 +1,5 @@
 #include <iostream>
 #include <print>
-#include <stdexcept>
 
 #include "exception.h"
 #include "window.h"
@@ -14,8 +13,8 @@ auto main() -> int {
 
   try {
     foo();
-  } catch (game::Exception &err) {
-    std::println(std::cerr, "exception {} {}", err.what(), err.stacktrace());
+  } catch (const game::Exception &err) {
+    std::println(std::cerr, "{}", err);
   }
   // game::Window window{800u, 600u};
 
