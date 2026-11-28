@@ -4,22 +4,19 @@
 #include "exception.h"
 #include "window.h"
 
-auto bar() -> void { throw game::Exception("err"); }
-
-auto foo() -> void { bar(); }
-
 auto main() -> int {
   std::println("Hello World");
 
   try {
-    foo();
+    game::Window window{800u, 600u};
+
+    while (window.running()) {
+    }
   } catch (const game::Exception &err) {
     std::println(std::cerr, "{}", err);
+  } catch (...) {
+    std::println(std::cerr, "unknown exception");
   }
-  // game::Window window{800u, 600u};
-
-  // while (window.running()) {
-  // }
 
   return 0;
 }

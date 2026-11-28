@@ -1,4 +1,5 @@
 #include "window.h"
+#include "error.h"
 #include <cstdint>
 #include <print>
 #include <stdexcept>
@@ -9,8 +10,8 @@ namespace {
 
 auto g_running = true;
 
-auto CALLBACK window_proc(HWND hWnd, UINT Msg, WPARAM wParam,
-                          LPARAM lParam) -> LRESULT {
+auto CALLBACK window_proc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam)
+    -> LRESULT {
   switch (Msg) {
   case WM_CLOSE:
     g_running = false;
@@ -35,9 +36,7 @@ Window::Window(std::uint32_t width, std::uint32_t heihgt)
       .lpszClassName = "window class",
   };
 
-  if (::RegisterClassA(&wc_) == 0) {
-    throw std::runtime_error("failed to register class");
-  }
+  ensure(::RegisterClassA(&wc_) != 0, "failed to register class");
 
   ::RECT rect{.left = {},
               .top = {},
