@@ -1,12 +1,22 @@
 #include "window.h"
-#include "error.h"
+
 #include <cstdint>
 #include <print>
-#include <stdexcept>
 
 #include <Windows.h>
+#include <gl/gl.h>
+
+#include "third_party/opengl/wglext.h"
+
+#include "auto_release.h"
+#include "error.h"
+
+#pragma comment(lib, "opengl32.lib")
 
 namespace {
+
+PFNWGLCHOOSEPIXELFORMATARBPROC wglChoosePixelFormatARB{};
+PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB{};
 
 auto g_running = true;
 
@@ -22,6 +32,69 @@ auto CALLBACK window_proc(HWND hWnd, UINT Msg, WPARAM wParam,
   }
 
   return ::DefWindowProc(hWnd, Msg, wParam, lParam);
+}
+
+template <class T>
+auto resolve_wgl_function(T &function, const std::string &name) -> void {
+  const auto address = ::wglGetProcAddress(name.c_str());
+  game::ensure(address != nullptr, "could not resolve {}", name);
+
+  function = reinterpret_cast<T>(address);
+}
+
+auto resolve_wgl_functions(HINSTANCE instance) -> void {
+  auto wc = ::WNDCLASS{.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC,
+                       .lpfnWndProc = ::DefWindowProc,
+                       .hInstance = instance,
+                       .lpszClassName = "dummy window"};
+
+  game::ensure(::RegisterClassA(&wc) != 0, "could not register dummy window");
+
+  auto dummy_window = game::AutoRelease<::HWND>{
+      ::CreateWindowExA(0, wc.lpszClassName, wc.lpszClassName, 0, CW_USEDEFAULT,
+                        CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, 0, 0,
+                        wc.hInstance, 0),
+      ::DestroyWindow};
+
+  game::ensure(dummy_window, "could not create dummy window");
+
+  auto dc =
+      game::AutoRelease<::HDC>{::GetDC(dummy_window), [&dummy_window](auto dc) {
+                                 ::ReleaseDC(dummy_window, dc);
+                               }};
+
+  game::ensure(dc, "could not create dummy dc");
+
+  auto pfd = ::PIXELFORMATDESCRIPTOR{
+      .nSize = sizeof(::PIXELFORMATDESCRIPTOR),
+      .nVersion = 1,
+      .dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER,
+      .iPixelType = PFD_TYPE_RGBA,
+      .cColorBits = 32,
+      .cAlphaBits = 8,
+      .cDepthBits = 24,
+      .cStencilBits = 8,
+      .iLayerType = PFD_MAIN_PLANE};
+
+  auto pixel_format = ::ChoosePixelFormat(dc, &pfd);
+  game::ensure(pixel_format != 0, "failed to choose pixel format");
+
+  game::ensure(::SetPixelFormat(dc, pixel_format, &pfd) == TRUE,
+               "failed to set pixel format");
+
+  const auto context =
+      game::AutoRelease<HGLRC>{::wglCreateContext(dc), ::wglDeleteContext};
+
+  game::ensure(context, "failed to create wgl context");
+
+  game::ensure(::wglMakeCurrent(dc, context) == TRUE,
+               "could not make current context");
+
+  resolve_wgl_function(wglCreateContextAttribsARB,
+                       "wglCreateContextAttribsARB");
+  resolve_wgl_function(wglChoosePixelFormatARB, "wglChoosePixelFormatARB");
+
+  game::ensure(::wglMakeCurrent(dc, 0) == TRUE, "could not unbind context");
 }
 } // namespace
 
@@ -55,6 +128,8 @@ Window::Window(std::uint32_t width, std::uint32_t heihgt)
 
   ::ShowWindow(window_, SW_SHOW);
   ::UpdateWindow(window_);
+
+  resolve_wgl_functions(wc_.hInstance);
 }
 
 auto Window::running() const -> bool {

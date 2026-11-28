@@ -4,6 +4,7 @@
 #include <string_view>
 #include <utility>
 
+#include "auto_release.h"
 #include "exception.h"
 
 namespace game {
@@ -17,4 +18,9 @@ auto ensure(bool predicate, std::string_view msg, Args &&...args) -> void {
   }
 }
 
+template <class T, T Invalid, class... Args>
+auto ensure(AutoRelease<T, Invalid> &obj, std::string_view msg,
+            Args &&...args) -> void {
+  ensure(!!obj, msg, std::forward<Args>(args)...);
+}
 } // namespace game
